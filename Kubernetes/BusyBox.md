@@ -16,8 +16,6 @@ Nginx Pod 2
 Nginx Pod 3
 
 
-
-
 BusyBox (Test Client Pod)
 
 Acts as an internal client

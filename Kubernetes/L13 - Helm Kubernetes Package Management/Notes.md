@@ -227,6 +227,124 @@ nginx-demo/
 
 Helm creates several example templates automatically.
 ===============================================================================================
+Helm Directory structure in detail:
+
+helm create mychart
+Crates the following directory structure. Let's look at with the important ones.
+
+mychart/
+│
+├── Chart.yaml
+├── values.yaml
+├── charts/
+├── templates/
+│   ├── deployment.yaml
+│   ├── service.yaml
+│   ├── ingress.yaml
+│   ├── hpa.yaml
+│   ├── httproute.yaml
+│   ├── serviceaccount.yaml
+│   ├── _helpers.tpl
+│   ├── NOTES.txt
+│   ├── tests/
+│   │   └── test-connection.yaml
+│   └── ...
+│
+└── .helmignore
+
+
+Let's classify these files based on their importance.
+
+2. Files you MUST understand
+High priority
+
+File						Purpose														Importance
+Chart.yaml					Chart name, version, application version and metadata		Must know
+values.yaml					Default configuration values								Must know
+templates/deployment.yaml	Defines Kubernetes Deployment								Must know
+templates/service.yaml		Defines Kubernetes Service									Must know
+templates/_helpers.tpl		Reusable template definitions								Must know
+templates/ingress.yaml		External application access									Must know when using Ingress
+templates/hpa.yaml			Horizontal Pod Autoscaler									Must know when using HPA
+
+These files form the foundation of most application Helm charts.
+===============================================================================================
+3. Files you should understand later
+Medium priority
+File								Purpose
+templates/serviceaccount.yaml		Creates a Kubernetes ServiceAccount
+templates/NOTES.txt					Displays post-installation instructions
+templates/tests/					Helm chart tests
+charts/								Stores chart dependencies
+.helmignore							Excludes files from packaged charts
+
+You don't need to master these immediately.
+===============================================================================================
+4. Understand how these files work together
+Let's take your Spring Boot application as an example.
+
+Suppose you have a Contact Management application.
+
+You want to deploy it in three environments:
+- Development
+- UAT
+- Production
+Without Helm, you might maintain three different Deployment YAML files.
+
+With Helm, you maintain one template and three values files.
+
+![alt text](helm-deployment-architecture.png)
+
+For example, your values-prod.yaml might contain:
+replicaCount: 3
+
+image:
+  repository: mycompany/contact-manager
+  tag: "1.0.0"
+
+resources:
+  requests:
+    cpu: 500m
+    memory: 512Mi
+  limits:
+    cpu: "1"
+    memory: 1Gi
+
+Your Deployment template reads these values:
+spec:
+  replicas: {{ .Values.replicaCount }}
+
+Helm replaces the template expression with the actual value during deployment.
+===============================================================================================
+6. My recommended learning order
+Since you're learning Kubernetes in depth, I recommend the following order:
+
+1. Helm fundamentals
+   Understand Charts, Releases, Repositories and Values.
+   Start here
+
+2. Chart.yaml and values.yaml   
+   Understand metadata, configuration and environment-specific values.
+
+3. Helm templates   
+   Learn .Values, if, range, with, include and required.
+
+4. Deployment and Service templates   
+   Deploy your Spring Boot application using Helm.
+
+5. Production configurations   
+   Resource requests/limits, probes, HPA, ConfigMaps, Secrets, affinity and tolerations.
+
+6. Helm upgrades and rollbacks   
+   Practice upgrades, failed deployments, rollback and release history.
+
+7. CI/CD integration   
+   Deploy different environments using Jenkins or GitHub Actions.
+
+My suggestion: Don't spend time memorizing the generated files. Instead, build one production-grade Helm chart for your Spring Boot Contact Management application and understand how each template contributes to the final Kubernetes deployment.
+
+That practical exercise will teach you considerably more than studying every generated file independently.
+===============================================================================================
 Step 2: Inspect the chart
 ls
 cd nginx-demo

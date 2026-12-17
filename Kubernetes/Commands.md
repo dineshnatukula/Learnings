@@ -114,14 +114,28 @@ Investigate each layer separately.
 | kubectl get pods -n kube-system -l k8s-app=kube-proxy		| kube-proxy status															|
 | kubectl logs -n kube-system <pod-name>					| kube-proxy logs															|
 | kubectl get apiservices									|
-| kubectl top pods											| Get the pods that uses highest resources
-| kubectl top nodes											| Get the nodes that uses highest resources
-| kubectl get events --sort-by=.metadata.creationTimestamp	| Gets the events sorted in ascending order of creation timestamps.
-| kubectl get daemonsets
+| kubectl top pods											| Get the pods that uses highest resources									|
+| kubectl top nodes											| Get the nodes that uses highest resources									|
+| kubectl get events --sort-by=.metadata.creationTimestamp	| Gets the events sorted in ascending order of creation timestamps			|
+| kubectl get daemonsets									| Gets the available deamonsets across										|
 | 
 | 
-| 
-| 
+| kubectl create `namespace development						| Creates a namespace named development										|
+| kubectl auth whoami										| Displays the currently authenticated Kubernetes identity					|
+| kubectl auth can-i get pods								| Checks permission to retrieve Pods										|
+| kubectl auth can-i delete pods -n production				| Checks permission to delete production Pods								|
+| kubectl auth can-i create deployments -n development		| Checks permission to create development Deployments						|
+| kubectl get serviceaccounts -A							| Lists ServiceAccounts across all namespaces								|
+| kubectl describe serviceaccount developer-sa -n development | Displays details of developer-sa ServiceAccount in development namespace|
+| kubectl get roles -A										| Lists Roles across all namespaces											|
+| kubectl auth can-i										| Checks permissions for specific Kubernetes operations						|
+| kubectl get rolebindings -A								| Lists RoleBindings across all namespaces									|
+| kubectl get clusterroles									| Lists all cluster-wide RBAC Roles											|
+| kubectl get clusterrolebindings							| Lists ClusterRoleBindings across the cluster								|
+| kubectl get pod secure-nginx -o yaml						| Displays the complete YAML configuration of secure-nginx Pod				|	
+| kubectl describe pod secure-nginx							| Displays detailed information about the secure-nginx Pod					|
+| kubectl get networkpolicies -A							| Lists NetworkPolicies across all namespaces								|
+| kubectl describe networkpolicy allow-redis-access -n development | Displays details of allow-redis-access NetworkPolicy in development|
 |-----------------------------------------------------------|---------------------------------------------------------------------------|
 
 
@@ -148,3 +162,22 @@ HELM Commands...
 |
 |
 |-----------------------------------------------------------|---------------------------------------------------------------------------|
+
+
+kubectl auth can-i list pods \
+  --as=system:serviceaccount:development:developer-sa \
+  -n development
+
+kubectl auth can-i delete pods \
+  --as=system:serviceaccount:development:developer-sa \
+  -n development
+
+kubectl auth can-i list pods \
+  --as=system:serviceaccount:development:developer-sa \
+  -n production
+
+kubectl label namespace development pod-security.kubernetes.io/enforce=restricted
+This applies the Restricted policy to new Pods in that namespace.
+
+kubectl get namespace development --show-labels
+A Pod that violates the enforced policy will be rejected when submitted.
