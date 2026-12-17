@@ -1,0 +1,84 @@
+Different Types of Caches:
+1. CPU Cache such as L1, L2, L3 -> Extreemetly fast enough to access the data.
+2. In Memory Cache: RAM -> This stores the app data and specific to one instance of app.
+3. Distribute Cache: REDIS -> Supports Centralized caching. Support multiple instances of app.
+4. CDN Cache -> Content Delivery Network -> Static images, CSS, Videos & etc for Web app.
+5. Browser Cache: Stores HTTP responses locally in the browser.
+6. Database Cache: Stores frequently accessed database pages or query results.
+
+Caching Techniques:
+1. Cache Aside:     App checks in cache first, if not reads DB and populates the cache.
+2. Read Through:    Cache automatically loads data from DB on a cache miss.
+3. Write Through:   Writes go to cache and DB synchronously.
+4. Write Behind:    Writes go to cache first and DB updated asynchronously.
+5. Write Around:    Writes go directly goes to DB bypassing the cache.
+6. Refresh Ahead:   Cache refreshes before expiration.
+
+Use case	                        Recommended technique
+1. Frequently accessed customer data	Cache Aside.
+2. Product/configuration data			Read Through, Cache aside.
+3. Frequently updated account balances  Carefully designed write through or DB First.
+4. High-volume writes					Write behind.
+5. Rarely read data					    Write around.
+6. Frequently accessed static data		Refresh Ahead.					
+7. Multiple Kubernetes pods			    Local Cache + Redis.
+8. API responses						HTTP Caching / CDN.
+9. Database query optimization			DB Buffer Cache + Query Optimization.
+
+Production Considerations:
+1. Cache stampede:		Many requests hits the DB after a cache expiration.
+2. Cache avalanche:		Many Cache Keys expire simultaneously.
+
+3. Other important caching techniques
+Technique           Purpose
+TTL-based caching	Automatically expires data after a specified duration
+LRU	                Evicts least recently used entries
+LFU	                Evicts least frequently used entries
+FIFO	            Evicts oldest inserted entries
+Negative caching	Caches results indicating that data does not exist
+Multi-level caching	Uses multiple cache layers, such as local memory + Redis
+Cache warming	    Preloads frequently accessed data
+Cache invalidation	Removes or updates stale cache entries
+Request coalescing	Combines concurrent requests for the same missing key
+Bloom filter	    Quickly checks whether an item might exist before querying a database
+
+4. Multi-level caching architecture
+This is particularly useful in distributed microservices running on Kubernetes.
+
+Consider the following architecture:
+Level	                Storage	Typical purpose
+L1	Application memory  Extremely fast access
+L2	Redis               Shared cache across pods
+L3	PostgreSQL          Persistent source of truth
+
+Example request flow:
+1. Check local Go map.
+2. If missing, check Redis.
+3. If missing, query PostgreSQL.
+4. Populate Redis.
+5. Populate local cache.
+6. Return the response.
+This reduces Redis and database traffic.
+
+Important: When multiple pods maintain L1 caches, you need an invalidation mechanism. Otherwise, different pods can return different versions of the same data.
+
+For example, Kafka events or Redis Pub/Sub can notify pods when a cached record changes.
+
+6. Production considerations
+When implementing caching in Redis or Kubernetes, consider these issues:
+1. Cache stampede:      Many requests simultaneously hit the database after a cache expiration.
+2. Cache penetration:   Repeated requests for nonexistent records hit the database.
+3. Cache avalanche:     Many cache keys expire simultaneously.
+4. Stale data:          Cache contains older data than the database.
+5. Hot keys:            One Redis key receives an unusually high number of requests.
+6. Memory eviction:     Redis runs out of memory and evicts keys.
+7. Cache consistency:   Different application pods have different cached values.
+
+Some common solutions:
+- Randomize TTL values.
+- Use distributed locks or request coalescing.
+- Apply negative caching.
+- Use TTL and explicit invalidation.
+- Use Redis eviction policies such as all keys-lru or all keys-lfu.
+- Use Kafka events for cache invalidation across pods.
+

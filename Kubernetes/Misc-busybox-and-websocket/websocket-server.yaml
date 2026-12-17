@@ -1,0 +1,40 @@
+
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: websocket-server
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: websocket-server
+  template:
+    metadata:
+      labels:
+        app: websocket-server
+    spec:
+      containers:
+        - name: websocket-server
+          image: python:3.12-slim
+          command: ["sh", "-c"]
+          args:
+            - |
+              pip install websockets &&
+              python -u -c '
+              import asyncio
+              from websockets.asyncio.server import serve
+
+              async def handler(websocket):
+                  async for message in websocket:
+                      print("Received:", message)
+                      await websocket.send("Echo: " + message)
+
+              async def main():
+                  async with serve(handler, "0.0.0.0", 8080):
+                      print("WebSocket server listening on 8080")
+                      await asyncio.Future()
+
+              asyncio.run(main())
+              '
+          ports:
+            - containerPort: 8080

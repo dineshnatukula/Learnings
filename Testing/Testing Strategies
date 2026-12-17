@@ -1,0 +1,301 @@
+Software testing is the process of verifying and validating that an application or software system works as expected, meets business requirements, and behaves correctly under different conditions.
+
+The primary objective of testing is to identify defects before they reach production.
+
+For example, consider your microservices architecture:
+- Spring Boot services
+- Golang services
+- PostgreSQL
+- Redis
+- Kafka
+- Kubernetes
+Testing ensures that individual services work correctly, services communicate properly, data is consistent, and the entire platform performs reliably under production workloads.
+
+1. Different levels of software testing
+There are four major testing levels.
+	E2E (End to End testing)
+	Integration Testing
+	Unit Testing.
+
+1. Unit Testing
+Unit testing verifies individual functions, methods, or classes independently.
+Example:
+Suppose you have a function that calculates a betting payout.
+
+func CalculatePayout(stake float64, odds float64) float64 {
+	return stake * odds
+}
+
+Unit tests:
+func TestCalculatePayout(t *testing.T) {
+	result := CalculatePayout(100, 2.5)
+	expected := 250.0
+	if result != expected {
+		t.Errorf("Expected %f, got %f", expected, result)
+	}
+}
+
+You test:
+- Valid inputs.
+- Invalid inputs.
+- Boundary conditions.
+- Edge cases.
+Tools:
+- Go: testing, Testify
+- Java: JUnit 5, Mockito
+- JavaScript: Jest, Vitest
+
+2. Integration Testing
+Integration testing verifies whether multiple components work correctly together.
+
+For example:
+Spring Boot Service
+PostgreSQL
+Redis
+
+You verify:
+- Spring Boot connects to PostgreSQL.
+- Database queries return correct results.
+- Redis stores and retrieves data correctly.
+- Kafka producer publishes messages.
+- Kafka consumer receives and processes messages.
+Tools:
+- Java: Spring Boot Test, Testcontainers
+- Go: Testify, Testcontainers
+- Database: PostgreSQL test instances
+- Kafka: Embedded Kafka or Testcontainers
+
+3. System Testing
+System testing validates the complete application as an integrated system.
+
+For example, in a sports betting platform:
+1. User places a bet.
+2. Bet Placement Service receives the request.
+3. Validates the bet.
+4. Publishes an event to Kafka.
+5. Aggregation Worker consumes the event.
+6. Updates the database.
+7. Returns the appropriate status through the application flow.
+You verify whether the complete business workflow works correctly.
+
+4. End-to-End (E2E) Testing
+E2E testing verifies the complete user journey from beginning to end.
+
+For example:
+1. User logs in.
+2. Selects a sports event.
+3. Places a bet.
+4. Receives confirmation.
+5. Checks the bet history.
+Unlike unit testing, E2E testing verifies the complete workflow, including APIs, services, databases and external dependencies where applicable.
+
+Tools: Playwright, Cypress, Selenium.
+
+2. Different functional testing strategies
+These strategies focus on verifying application functionality and correctness.
+Testing strategy	            Purpose	Example
+Smoke Testing	                Checks basic application functionality	Can the service start?
+Sanity Testing	                Checks a specific change or fix	Does the fixed API work?
+Regression Testing	            Ensures existing functionality still works	Did a new feature break existing APIs?
+Functional Testing	            Checks business requirements	Is bet placement working correctly?
+Exploratory Testing	            Tests without predefined detailed test cases	Explore unexpected user behaviour
+Acceptance Testing	            Checks whether business requirements are satisfied	Does the feature meet acceptance criteria?
+Compatibility Testing	        Checks compatibility across environments	Does the API work with supported clients?
+
+Smoke vs Sanity vs Regression
+These three are frequently confused.
+- Smoke testing: Is the application stable enough for further testing?
+- Sanity testing: Does the specific change or bug fix work?
+- Regression testing: Did the change break anything that previously worked?
+Example: You deploy a new Redis caching implementation.
+- Smoke: Verify that the service starts and its basic APIs work.
+- Sanity: Verify that the new cache lookup works.
+- Regression: Verify that existing customer, betting and settlement workflows still work.
+
+3. Non-functional testing strategies
+Functional testing checks what the application does.
+
+Non-functional testing checks how well the application performs.
+
+These are particularly important for distributed systems and production environments.
+Testing strategy	    What it verifies
+Performance Testing	    Overall application performance
+Load Testing	        Behaviour under expected traffic
+Stress Testing	        Behaviour beyond expected capacity
+Spike Testing	        Behaviour during sudden traffic increases
+Soak Testing	        Stability under sustained load
+Scalability Testing     Ability to handle increasing workloads
+Volume Testing	        Behaviour with large volumes of data
+Security Testing	    Vulnerabilities and security weaknesses
+Reliability Testing	    Consistency of application operation
+Availability Testing	Ability to remain accessible
+Resilience Testing	    Ability to recover from failures
+Chaos Testing	        Behaviour when infrastructure components fail
+
+Important performance testing types
+1. Load Testing
+	Simulate expected production traffic.
+	Example: 10,000 concurrent users accessing your application.
+2. Stress Testing
+	Increase traffic beyond normal capacity.
+	Example: Increase from 10,000 to 50,000 concurrent users to identify the breaking point.
+3. Spike Testing
+	Simulate sudden traffic increases and decreases.
+	Example: Traffic increases from 1,000 to 20,000 requests per second within seconds.
+4. Soak Testing
+	Run an application under sustained load for an extended period.
+	Example: Maintain 5,000 requests per second for 24 hours to identify memory leaks or connection leaks.
+Tools:
+- JMeter
+- Gatling
+- k6
+- Locust
+
+4. Testing strategies for distributed microservices
+This is especially important in your Kafka, Redis, PostgreSQL and Kubernetes architecture.
+Consider the following architecture:
+
+		Bet Placement Service
+				Kafka
+Aggregation Worker      Settlement Service
+PostgreSQL              Redis
+
+
+Here are some additional testing strategies.
+1. Contract Testing
+Verifies that two services agree on their API or message contract.
+Example:
+- Bet Placement Service publishes a Kafka event.
+- Aggregation Worker consumes that event.
+- Contract testing verifies the event schema, field names, data types and required fields.
+Tools: Pact, Spring Cloud Contract, Schema Registry compatibility checks.
+
+2. Consumer-Driven Contract Testing
+The consuming service defines what it expects from the producing service.
+
+Example:
+Aggregation Worker expects:
+{
+  "eventId": "123",
+  "customerId": "C100",
+  "stake": 100,
+  "status": "ACCEPTED"
+}
+If the producer changes customerId to playerId, the contract test identifies the incompatibility.
+
+3. Fault Injection Testing
+Intentionally introduces failures to verify application behaviour.
+
+Examples:
+- Stop Redis.
+- Kill a Kafka broker.
+- Introduce PostgreSQL connection failures.
+- Simulate network latency.
+- Make an external API unavailable.
+Verify whether the application retries, recovers, falls back or fails gracefully.
+
+4. Chaos Engineering
+A broader approach to deliberately introducing failures into a running system to validate resilience.
+
+Example:
+- Randomly terminate Kubernetes pods.
+- Introduce network delays.
+- Terminate a Kafka broker.
+- Restart Redis nodes.
+Tools: LitmusChaos, Chaos Mesh, AWS Fault Injection Service.
+
+5. Failover Testing
+Verifies whether the system can switch to a healthy instance when the primary instance fails.
+
+Example:
+- PostgreSQL primary goes down.
+- Standby database gets promoted.
+- Application reconnects to the new primary.
+
+6. Disaster Recovery Testing
+Verifies whether the application can recover after a major failure.
+
+Examples:
+- Restore PostgreSQL from backup.
+- Recover Kafka data.
+- Restore Redis persistence.
+- Recover Kubernetes workloads in another availability zone or region.
+
+5. Testing strategies based on test data and code coverage
+Strategy	        		Description
+Positive Testing			Tests valid inputs
+Negative Testing			Tests invalid inputs
+Boundary Value Testing		Tests minimum and maximum values
+Equivalence Partitioning	Groups similar inputs into test classes
+Decision Table Testing		Tests combinations of business conditions
+State Transition Testing	Tests behaviour when application state changes
+Mutation Testing			Introduces code changes to evaluate test effectiveness
+Code Coverage Testing		Measures which code paths are executed by tests
+
+Example: Suppose an API accepts a betting stake between ₹10 and ₹10,000.
+Boundary testing:
+Input		Expected result
+₹9			Reject
+₹10			Accept
+₹11			Accept
+₹9,999		Accept
+₹10,000		Accept
+₹10,001		Reject
+
+A typical pipeline:
+Stage					Activities
+1. Build				Compile Java/Go application
+2. Static Analysis		SonarQube, linting
+3. Unit Testing			Execute unit tests
+4. Integration Testing	Test DB, Redis, Kafka
+5. Contract Testing		Validate service contracts
+6. Security Testing		Dependency and vulnerability scanning
+7. E2E Testing			Validate business workflows
+8. Performance Testing	Validate throughput and latency
+9. Deployment			Deploy to Kubernetes
+10. Smoke Testing		Verify deployment health
+
+Not every test needs to run on every commit.
+For example, lengthy performance, soak and chaos tests are often scheduled separately or run in dedicated environments.
+
+7. Practical testing strategy for your technology stack
+Here is the testing stack I would recommend:
+Technology			Testing tools
+Golang				Go testing, Testify, GoMock
+Java Spring Boot	JUnit 5, Mockito, Spring Boot Test
+PostgreSQL			Testcontainers
+Redis				Testcontainers
+Kafka				Testcontainers, Embedded Kafka
+REST APIs			REST Assured, Postman
+Contract Testing	Pact
+Performance			k6, JMeter, Gatling
+Security			OWASP ZAP, Trivy, SonarQube
+Kubernetes			LitmusChaos, Chaos Mesh
+E2E					Playwright
+
+8. Summary: Testing strategy classification
+Software Testing
+- Testing Levels
+  	Unit → Integration → System → E2E
+- Functional Testing
+  	Smoke → Sanity → Regression → Acceptance
+- Non-Functional Testing
+  	Load → Stress → Spike → Soak → Security → Reliability
+- Distributed Systems Testing
+  	Contract → Fault Injection → Chaos → Failover → Disaster Recovery
+- Test Design Techniques
+  	Positive → Negative → Boundary → Equivalence → State Transition
+
+9. What should you learn first?
+I recommend learning in this order:
+1. Unit Testing – JUnit and Go testing.
+2. Mocking – Mockito and GoMock.
+3. Integration Testing – Testcontainers with PostgreSQL, Redis and Kafka.
+4. API Testing – REST Assured and Postman.
+5. Contract Testing – Pact.
+6. Performance Testing – k6.
+7. Resilience Testing – Fault injection and Chaos Engineering.
+8. E2E Testing – Playwright.
+One important distinction: Testing is not just about finding bugs. It is about establishing confidence that your system behaves correctly, performs within expected limits, and recovers from failures.
+
+I can also walk you through a real-world microservices testing architecture using Spring Boot, Golang, Kafka, Redis, PostgreSQL and Kubernetes, including how to implement each testing level in a CI/CD pipeline.

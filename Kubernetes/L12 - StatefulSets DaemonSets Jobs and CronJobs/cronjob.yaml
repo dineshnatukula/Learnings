@@ -1,0 +1,33 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: hourly-cleanup
+
+spec:
+  schedule: "*/2 * * * *"
+
+  concurrencyPolicy: Forbid
+
+  successfulJobsHistoryLimit: 3
+  failedJobsHistoryLimit: 2
+
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      ttlSecondsAfterFinished: 600
+
+      template:
+        spec:
+          restartPolicy: Never
+
+          containers:
+            - name: cleanup
+              image: busybox:1.36
+              command:
+                - sh
+                - -c
+                - |
+                  echo "Scheduled cleanup started"
+                  date
+                  sleep 10
+                  echo "Scheduled cleanup completed"
