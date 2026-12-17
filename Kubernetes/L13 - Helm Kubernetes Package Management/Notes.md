@@ -216,38 +216,406 @@ Helm uses the Kubernetes context configured for kubectl.
 We'll create a Helm chart for an Nginx application.
 
 Step 1: Create a chart
-===============================================================================================
+helm create nginx-demo
 
-===============================================================================================
+This creates a directory:
+nginx-demo/
+    Chart.yaml
+    values.yaml
+    charts/
+    templates/
 
+Helm creates several example templates automatically.
 ===============================================================================================
+Step 2: Inspect the chart
+ls
+cd nginx-demo
 
+Run:
+ls
+ls templates
+
+Inspect the default configuration:
+cat Chart.yaml
+cat values.yaml
 ===============================================================================================
+Step 3: Understand the default templates
+Helm creates templates for resources such as:
+- Deployment
+- Service
+- Ingress
+- ServiceAccount
+- HPA
+You can remove templates that you don't need, or modify them.
 
+For our exercise, let's simplify the chart.
+
+Replace templates/deployment.yaml with:
+apiVersion: apps/v1
+kind: Deployment
+
+metadata:
+  name: {{ .Release.Name }}
+
+spec:
+  replicas: {{ .Values.replicaCount }}
+
+  selector:
+    matchLabels:
+      app: {{ .Release.Name }}
+
+  template:
+    metadata:
+      labels:
+        app: {{ .Release.Name }}
+
+    spec:
+      containers:
+        - name: nginx
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag }}"
+          ports:
+            - containerPort: 80
+
+Replace templates/service.yaml with:
+apiVersion: v1
+kind: Service
+
+metadata:
+  name: {{ .Release.Name }}
+
+spec:
+  type: {{ .Values.service.type }}
+
+  selector:
+    app: {{ .Release.Name }}
+
+  ports:
+    - port: {{ .Values.service.port }}
+      targetPort: 80
+
+Update the relevant parts of values.yaml:
+replicaCount: 2
+
+image:
+  repository: nginx
+  tag: "1.27"
+
+service:
+  type: ClusterIP
+  port: 80
+
+Step 4: Validate the chart
+From the directory containing Chart.yaml, run:
+helm lint .
+
+This checks the chart for common issues.
 ===============================================================================================
+Step 5: Render the templates
+Before installing anything, you can see the Kubernetes YAML Helm will generate.
 
+helm template nginx-release .
+
+Notice how Helm replaces:
+replicas: {{ .Values.replicaCount }}
+with:
+replicas: 2
+
+This command is very useful when debugging Helm charts.
 ===============================================================================================
+Step 6: Install the chart
+helm install nginx-release .
 
+Expected output will indicate that the release has been deployed.
+NAME: nginx-release
+LAST DEPLOYED: Thu Dec 17 09:43:33 2026
+NAMESPACE: default
+STATUS: deployed
+REVISION: 1
+DESCRIPTION: Install complete
+NOTES:
+1. Get the application URL by running these commands:
+  export POD_NAME=$(kubectl get pods --namespace default -l "app.kubernetes.io/name=nginx-demo,app.kubernetes.io/instance=nginx-release" -o jsonpath="{.items[0].metadata.name}")
+  export CONTAINER_PORT=$(kubectl get pod --namespace default $POD_NAME -o jsonpath="{.spec.containers[0].ports[0].containerPort}")
+  echo "Visit http://127.0.0.1:8080 to use your application"
+  kubectl --namespace default port-forward $POD_NAME 8080:$CONTAINER_PORT
+
+
+Check the Kubernetes resources:
+kubectl get deployments
+kubectl get pods
+kubectl get services
+
+
+Check Helm releases:
+helm list
+
+Your release name is nginx-release.
 ===============================================================================================
+6. Hands-on Lab 2 — Override values for different environments
+This is one of Helm's biggest advantages.
 
+Suppose you need different replica counts in development and production.
+Development configuration
+
+replicaCount: 1
+
+image:
+  repository: nginx
+  tag: "1.27"
+
+service:
+  type: ClusterIP
+  port: 80
+
+
+Production configuration
+replicaCount: 5
+
+image:
+  repository: nginx
+  tag: "1.27"
+
+service:
+  type: ClusterIP
+  port: 80
+
+
+Install the development version:
+helm install nginx-dev . -f values-dev.yaml
+
+Install the production version:
+helm install nginx-prod . -f values-prod.yaml
+
+Now check:
+helm list
+kubectl get deployments
+
+
+You should see two independent releases:
+- nginx-dev with one replica.
+- nginx-prod with five replicas.
+Both use the same chart, but different configuration.
+
+This is how teams avoid maintaining separate Kubernetes YAML files for every environment.
 ===============================================================================================
+7. Helm upgrade and rollback
+In production, application versions change frequently.
 
+Helm provides commands to manage these changes.
 ===============================================================================================
+7.1 Upgrade a release
+Update values-prod.yaml:
+replicaCount: 3
 
+Run:
+helm upgrade nginx-prod . -f values-prod.yaml
+
+Check:
+kubectl get deployments
+helm list
+
+The Deployment should now have three replicas.
 ===============================================================================================
+7.2 Check release history
 
+helm history nginx-prod
+
+Helm maintains release revision history.
+
+For example:
+Revision	Change
+1	Initial installation
+2	Updated replica count
+3	Updated image version
 ===============================================================================================
+7.3 Rollback
+Suppose the latest deployment has a problem.
 
+Run:
+helm rollback nginx-prod 1
+
+This rolls the release back to revision 1.
+
+Check:
+kubectl get pods
+kubectl get deployments
+
+Important: Helm rollback restores the previous release configuration and Kubernetes resources. It does not automatically reverse database migrations, external side effects or application data changes.
 ===============================================================================================
+8. Important Helm commands
+Keep this command reference handy.
 
+Command								Purpose
+helm version						Check Helm version
+helm create mychart					Create a chart
+helm lint .							Validate chart
+helm template myrelease .			Render YAML locally
+helm install myrelease .			Install a chart
+helm list							List releases
+helm status myrelease				Inspect release
+helm get values myrelease			View configured values
+helm get manifest myrelease			View generated Kubernetes manifests
+helm upgrade myrelease .			Upgrade release
+helm history myrelease				View revisions
+helm rollback myrelease 1			Rollback to version 1
+helm uninstall myrelease			Remove release
 ===============================================================================================
+9. How Helm works internally
 
+Let's follow a production deployment.
+
+Developer
+    |
+    | Updates chart / values
+    v
+Git Repository
+    |
+    v
+CI/CD Pipeline
+    |
+    | helm lint
+    | helm template
+    | helm upgrade --install
+    v
+Helm CLI
+    |
+    | Render templates
+    | Prepare Kubernetes manifests
+    v
+Kubernetes API Server
+    |
+    v
+etcd
+    |
+    v
+Kubernetes Controllers
+    |
+    +------ Deployment Controller
+    |
+    +------ ReplicaSet Controller
+    |
+    +------ Service Controller
+    |
+    v
+Running Application
+
+A useful distinction:
+- Helm manages the application package and release lifecycle.
+- Kubernetes controllers continuously reconcile the actual resources with their desired state.
+Helm does not continuously monitor your application's health and automatically repair every problem. Kubernetes controllers handle the ongoing reconciliation of resources.
 ===============================================================================================
+Where does Helm store release information?
+Helm 3 commonly stores release information in Kubernetes Secrets in the release namespace.
 
+Check:
+kubectl get secrets
+
+You may find Secrets with names similar to:
+sh.helm.release.v1.nginx-release.v1
+sh.helm.release.v1.nginx-release.v2
+
+These store release metadata and revision information. Be careful not to delete them manually.
 ===============================================================================================
+10. Production Helm practices
+For your eventual EKS deployments, these practices are important:
 
+1. Keep charts in Git: Version control your templates and values.
+2. Separate environment configuration: Use dedicated values files or controlled overrides.
+3. Pin chart and image versions: Avoid uncontrolled latest tags.
+4. Validate before deployment: Run helm lint and helm template.
+5. Use CI/CD: Deploy charts through your pipeline rather than manually from developer machines.
+6. Protect secrets: Don't commit passwords or API keys in plain-text values files.
+7. Use rollback carefully: Validate application and database compatibility before reverting.
+8. Avoid unnecessary complexity: Don't create a Helm chart for every tiny resource if a simpler deployment mechanism is sufficient.
+A typical production command might look like:
+
+
+A typical production command might look like:
+
+helm upgrade --install contact-service ./contact-service \
+  --namespace production \
+  --create-namespace \
+  -f values-prod.yaml \
+  --wait \
+  --timeout 5m
+
+This installs the release if it doesn't exist or upgrades it if it does.
+--wait asks Helm to wait for supported resources to become ready before reporting success. It does not guarantee that the application is functionally correct.
 ===============================================================================================
+11. Hands-on completion checklist
+Lesson 13 progress
+12/12
 
+[x] Install Helm and verify helm version
+[x] Create a chart using helm create nginx-demo
+[x] Inspect Chart.yaml and values.yaml
+[x] Modify the Deployment and Service templates
+[x] Run helm lint
+[x] Render YAML using helm template
+[x] Install nginx-release
+[x] Create development and production values files
+[x] Install nginx-dev and nginx-prod
+[x] Upgrade nginx-prod
+[x] Inspect helm history
+[x] Perform a rollback
+===============================================================================================
+12. Knowledge check
+Lesson 13 quiz
+
+1. What is Helm primarily used for?
+Monitoring Kubernetes nodes
+Packaging and managing Kubernetes applications
+Managing Docker images
+Replacing the Kubernetes API server
+
+Correct
+Helm packages, configures, installs and manages Kubernetes applications.
+
+
+2. Which file contains the default configurable values of a chart?
+Chart.yaml
+deployment.yaml
+values.yaml
+helpers.tpl
+
+Correct
+values.yaml contains the chart's default configuration.
+
+
+3. What does helm template do?
+Installs the application
+Deletes a release
+Renders Kubernetes manifests without installing them
+Restarts Pods
+
+Correct
+It renders chart templates into Kubernetes YAML locally.
+
+
+4. What is a Helm release?
+A Kubernetes node
+An installed instance of a Helm chart
+A Docker image
+A ConfigMap
+
+Correct
+Each installation of a chart creates a release.
+
+
+5. Which command rolls a release back to revision 1?
+helm upgrade release 1
+helm history release 1
+helm uninstall release 1
+helm rollback release 1
+
+Correct
+helm rollback restores a previous release revision.
+
+5/5 correct
+===============================================================================================
+Next lesson: Lesson 14 — Kubernetes Security and RBAC.
+
+We'll cover ServiceAccounts, Roles, ClusterRoles, RoleBindings, ClusterRoleBindings, least privilege, Pod security and practical security configurations for production EKS.
 ===============================================================================================
 
 ===============================================================================================

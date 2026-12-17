@@ -122,4 +122,29 @@ Investigate each layer separately.
 | 
 | 
 | 
+|-----------------------------------------------------------|---------------------------------------------------------------------------|
 
+
+
+HELM Commands...
+|-----------------------------------------------------------|---------------------------------------------------------------------------|
+| Command													| Purpose																	|
+|-----------------------------------------------------------|---------------------------------------------------------------------------|
+| helm version												| Check Helm version														|
+| helm create mychart										| Create a chart															|
+| helm lint .												| Validate chart															|
+| helm template myrelease .									| Render YAML locally														|
+| helm install myrelease .									| Install a chart															|
+| helm list													| List releases																|
+| helm status myrelease										| Inspect release															|
+| helm get values myrelease									| View configured values													|
+| helm get manifest myrelease								| View generated Kubernetes manifests										|
+| helm upgrade myrelease .									| Upgrade release															|
+| helm history myrelease									| View revisions															|
+| helm rollback myrelease 1									| Rollback to version 1														|
+| helm uninstall myrelease									| Remove release															|
+|
+|
+|
+|
+|-----------------------------------------------------------|---------------------------------------------------------------------------|
