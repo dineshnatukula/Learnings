@@ -181,3 +181,15 @@ This applies the Restricted policy to new Pods in that namespace.
 
 kubectl get namespace development --show-labels
 A Pod that violates the enforced policy will be rejected when submitted.
+
+rollback a Deployment
+kubectl rollout undo deployment/contact-service
+
+To check deployment history:
+kubectl rollout history deployment/contact-service
+
+To autoscale the deployment.
+kubectl autoscale deployment contact-service \
+  --cpu-percent=70 \
+  --min=2 \
+  --max=10
