@@ -1,0 +1,19 @@
+git config user.name dineshnatukula
+
+git config user.email dinesh.natukula@gmail.com
+
+git push --set-upstream origin main
+
+git remote set-url origin git@github-dineshnatukula:dineshnatukula/ai-contactmgr-lessons-chatgpt.git
+
+git remote -v
+
+origin  https://github.com/dineshnatukula/ai-contactmgr-lessons-chatgpt.git (fetch)
+origin  https://github.com/dineshnatukula/ai-contactmgr-lessons-chatgpt.git (push)
+
+
+ssh -T git@github-dineshnatukula                                                                                        
+
+Hi dineshnatukula! You've successfully authenticated, but GitHub does not provide shell access.
+
+git push --set-upstream origin main
